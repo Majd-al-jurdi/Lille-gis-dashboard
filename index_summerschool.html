@@ -1,6 +1,4 @@
-
-    
-
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -131,20 +129,6 @@
         .instructor-switch input:checked + .instructor-slider:before { transform: translateX(22px); }
 
         /* Sidebar Section Styling */
-        .sidebar-section-student {
-            background-color: rgba(255, 237, 230, 0.85);
-            border: 1px solid #ffb3a7;
-            border-radius: 6px;
-            padding: 12px;
-            margin-bottom: 15px;
-        }
-        .sidebar-section-instructor {
-            background-color: #343355;
-            border: 1px solid #ffeeba;
-            border-radius: 6px;
-            padding: 12px;
-            margin-bottom: 15px;
-        }
         .sidebar-section-contact {
             background-color: rgba(241, 245, 249, 0.9);
             border: 1px solid #cbd5e1;
@@ -225,25 +209,6 @@
             • Faculty of Civil and Environmental Engineering / Gdańsk University of Technology (2 professors + 10 students)<Br>
             • JUNIA / Catholic University of Lille (3 professors + 15 students)<Br>
         </p><br>
-
-        <!-- SECTION 1: STUDENTS -->
-        <div class="sidebar-section-student">
-            <h4 class="text-left" style="margin-top: 0; color: #ff4b2b; font-weight: bold;">🎓 Working Group (1 student per group)</h4>
-            <p style="font-size: 11px; color: #555;">Submit your project deliverables and associate them with a metro station.</p>
-            <button id="btnOpenUploadModal" class="form-control btn btn-junia-orange" data-toggle="modal" data-target="#uploadModal" style="margin-bottom: 10px; font-weight: bold;">📄 Add Project Deliverables</button>
-        </div>
-
-        <!-- SECTION 2: INSTRUCTORS -->
-        <div class="sidebar-section-instructor">
-            <h4 class="text-left" style="margin-top: 0; color: #fffefc; font-weight: bold;">👨‍🏫 Instructor Section</h4>
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
-                <span style="font-size: 11px; font-weight: bold; color: #ffffff;">Review student submissions and current progress</span>
-                <label class="instructor-switch">
-                    <input type="checkbox" id="toggleInstructorSwitch">
-                    <span class="instructor-slider"></span>
-                </label>
-            </div>
-        </div><br>
 
         <div class="sidebar-section-contact">
             <h6 class="text-left" style="margin-top: 0; color: #343355; font-weight: bold;">Contact Information</h6>
@@ -398,9 +363,7 @@
       </div>
     </div>
 
-    <!-- =====================================================================
-         JAVASCRIPT LOGIC - EXPANDED TEXTAREAS FOR FEEDBACK
-         ===================================================================== -->
+    <!-- JavaScript Logic -->
     <script>
         const supabaseUrl = 'https://qfnxsstlarpewpxdpufg.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFmbnhzc3RsYXJwZXdweGRwdWZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg0NjM5MjcsImV4cCI6MjEwNDAzOTkyN30.edBN5TRgRNVHNaj1cCIaM7CoYXcvfJt-G-XIKeLnGl0';
@@ -772,32 +735,36 @@
         });
 
         let isInstructorMode = false;
-        document.getElementById('toggleInstructorSwitch').addEventListener('change', async function() {
-            if (!currentUser) {
-                alert("🔒 Access denied: Instructor mode is restricted to logged-in instructors.");
-                this.checked = false;
-                return;
-            }
+        const instructorSwitch = document.getElementById('toggleInstructorSwitch');
+        if (instructorSwitch) {
+            instructorSwitch.addEventListener('change', async function() {
+                if (!currentUser) {
+                    alert("🔒 Access denied: Instructor mode is restricted to logged-in instructors.");
+                    this.checked = false;
+                    return;
+                }
 
-            const userEmail = currentUser.email.trim().toLowerCase();
-            const isAdmin = (userEmail === MASTER_ADMIN_EMAIL.toLowerCase());
-            const isAuthorizedInstructor = PREDEFINED_INSTRUCTORS.hasOwnProperty(userEmail);
+                const userEmail = currentUser.email.trim().toLowerCase();
+                const isAdmin = (userEmail === MASTER_ADMIN_EMAIL.toLowerCase());
+                const isAuthorizedInstructor = PREDEFINED_INSTRUCTORS.hasOwnProperty(userEmail);
 
-            if (!isAdmin && !isAuthorizedInstructor) {
-                alert("🔒 Access denied: Your email (" + userEmail + ") is not registered as an instructor.");
-                this.checked = false;
-                return;
-            }
+                if (!isAdmin && !isAuthorizedInstructor) {
+                    alert("🔒 Access denied: Your email (" + userEmail + ") is not registered as an instructor.");
+                    this.checked = false;
+                    return;
+                }
 
-            isInstructorMode = this.checked;
-            if (isInstructorMode) {
-                await fetchAndDisplayInstructorTable();
-                $('#instructorGradingModal').modal('show');
-            }
-        });
+                isInstructorMode = this.checked;
+                if (isInstructorMode) {
+                    await fetchAndDisplayInstructorTable();
+                    $('#instructorGradingModal').modal('show');
+                }
+            });
+        }
 
         $('#instructorGradingModal').on('hidden.bs.modal', function () {
-            document.getElementById('toggleInstructorSwitch').checked = false;
+            const switchEl = document.getElementById('toggleInstructorSwitch');
+            if (switchEl) switchEl.checked = false;
             isInstructorMode = false;
         });
 
