@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SummerSchool26 - RESILIENCE and INCLUSION</title>
+    
+    <!-- CSS Dependencies -->
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.fullscreen/1.0.2/Control.FullScreen.css" />
+    
+    <!-- JavaScript Dependencies (Supabase Removed) -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.fullscreen/1.0.2/Control.FullScreen.js"></script>
+    <script src="https://code.jquery.com/jquery-2.2.4.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
+    
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        #header { height: 80px; background-color: #343355; color: white; }
+        #mapdiv { height: calc(100vh - 155px); background-color: #e5e9f0; transition: cursor 0.2s; }
+        #side_panel { height: calc(100vh - 155px); background-color: rgb(230, 232, 238); overflow-y: auto; padding-bottom: 20px; }
+        #footer { 
+            height: 75px; 
+            background-color: #343355; 
+            color: white; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 0 20px; 
+        }
+
+        /* Custom Junia Brand Buttons (Purple and Coral) */
+        .btn-junia-orange {
+            background-color: #ff4b2b !important;
+            border-color: #e03e1f !important;
+            color: white !important;
+            font-weight: bold;
+            transition: background-color 0.2s ease;
+        }
+        .btn-junia-orange:hover, .btn-junia-orange:focus {
+            background-color: #e03e1f !important;
+            border-color: #c73518 !important;
+            color: white !important;
+        }
+
+        .btn-junia-purple {
+            background-color: #343355 !important;
+            border-color: #24233c !important;
+            color: white !important;
+            font-weight: bold;
+            transition: background-color 0.2s ease;
+        }
+        .btn-junia-purple:hover, .btn-junia-purple:focus {
+            background-color: #24233c !important;
+            border-color: #171628 !important;
+            color: white !important;
+        }
+
+        /* Table of Contents Control Panel */
+        .toc-panel {
+            position: absolute; top: 10px; right: 50px; z-index: 1000;
+            background: white; padding: 10px; border-radius: 4px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.4); max-width: 250px; font-family: Arial, sans-serif;
+            border-top: 3px solid #ff4b2b;
+        }
+        .toc-header { font-weight: bold; cursor: pointer; padding-bottom: 5px; border-bottom: 1px solid #ccc; user-select: none; color: #343355; }
+        .toc-content { margin-top: 8px; }
+
+        /* Map Legend Panel */
+        .map-legend {
+            position: absolute; bottom: 30px; right: 10px; z-index: 999;
+            background: rgba(255, 255, 255, 0.9); padding: 10px; border-radius: 5px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2); font-family: Arial, sans-serif; font-size: 12px; line-height: 18px;
+            border-bottom: 3px solid #343355;
+        }
+        .map-legend h4 { color: #343355; margin-top: 0; }
+        .legend-line { width: 18px; height: 4px; float: left; margin: 7px 8px 0 0; }
+
+        /* North Arrow Overlay */
+        .north-arrow-control {
+            position: absolute; top: 90px; left: 10px; z-index: 1000;
+            background: white; padding: 5px; border-radius: 4px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.4); width: 34px; height: 34px; text-align: center;
+            border: 2px solid #ff4b2b;
+        }
+
+        /* Leaflet Zoom Control Recolor */
+        .leaflet-control-zoom a {
+            background-color: #343355 !important;
+            color: white !important;
+            border-bottom: 1px solid #ff4b2b !important;
+        }
+        .leaflet-control-zoom a:hover {
+            background-color: #ff4b2b !important;
+            color: white !important;
+        }
+
+        /* Sidebar Section Styling */
+        .sidebar-section-contact {
+            background-color: rgba(241, 245, 249, 0.9);
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        /* Permanent Station Label Styling */
+        .station-label {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #ff4b2b;
+            border-radius: 3px;
+            padding: 2px 5px;
+            font-size: 10px;
+            font-weight: bold;
+            color: #343355;
+            white-space: nowrap;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            text-align: center;
+            line-height: 1.3;
+        }
+        .footer-content h4 {
+            margin: 0 0 3px 0;
+            font-size: 13px;
+        }
+        .footer-content a {
+            font-size: 11px;
+            color: #ff4b2b;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header Section (Sign-In Portal Removed) -->
+    <div id="header" class="col-md-12" style="position: relative; min-height: 80px; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; flex-direction: column; justify-content: center;">
+            <h2 style="margin: 0; font-size: 20px; font-weight: bold; color: white; letter-spacing: 0.5px; text-transform: uppercase;">RESILIENCE and INCLUSION</h2>
+            <h4 style="margin: 3px 0 0 0; font-size: 15px; font-weight: 600; color: #ff4b2b;">Blended Intensive Programme</h4>
+            <span style="font-size: 11px; color: #cbd5e1; font-weight: 500; margin-top: 2px;">21 to 26 September 2026</span>
+        </div>
+        <div>
+            <span class="label" style="background-color: #ff4b2b; font-size: 12px; padding: 6px 10px;">Public Student Exhibition Archive</span>
+        </div>
+    </div>
+
+    <!-- Sidebar Control Panel -->
+    <div id="side_panel" class="col-md-3">
+        <br><h4 class="text-left" style="margin-top: 10px; font-weight: bold; color: #343355;">Project Overview</h4>
+        <p style="font-size: 12px; color: #0f0f0f; text-align: justify; margin-right: 10px;">
+        The workshop will focus on the analysis and diagnosis of selected sites in the city of Lille. These areas currently experience conflicts related to the transportation system and the use of public space. The proposals should aim to mitigate existing conflicts and generate successful, inclusive urban spaces. 
+        <br><br>
+        Climate adaptation will constitute a major component of the workshop. Projects must align with Lille’s ecological transition strategy and address the city’s principal environmental challenges, such as urban heat islands and heavy rainfall. Historical and heritage dimensions, as well as future mobility plans, must also be carefully considered. Lille’s population is socially and economically diverse and includes residents, students, and tourists. The proposed projects must respond to the needs of these different user groups and contribute to the development of a hospitable and inclusive city
+        </p>
+        <p style="font-size: 12px; color: #0f0f0f; text-align: justify; margin-right: 10px;">
+            <b style="font-size: 13px; color: #343355;">Partner Institutions: </b><br style="margin-bottom: 6px;">
+            • Rotterdam University of Applied Sciences (4 professors + 23 students) <br>
+            • Technische Hochschule Lübeck | University of Applied Sciences (1 professor + 8 students)<br>
+            • Faculty of Engineering / Cairo University (2 professors + 11 students)<br>
+            • Faculty of Civil and Environmental Engineering / Gdańsk University of Technology (2 professors + 10 students)<br>
+            • JUNIA / Catholic University of Lille (3 professors + 15 students)<br>
+        </p><br>
+
+        <div class="sidebar-section-contact">
+            <h6 class="text-left" style="margin-top: 0; color: #343355; font-weight: bold;">Contact Information</h6>
+            <p style="font-size: 11px; color: #555;">
+                Ana RUIZ BOWEN, Academic Coordinator ana.ruiz-bowen@junia.com <br>
+                Vedrana IKALOVIC, Academic Coordinator vedrana.ikalovic@junia.com<br>
+                Véronique BONTE, Administrative Coordinator veronique.bonte@junia.com<br>
+                Vira WANNEPAIN, International coordinator vira.wannepain@junia.com
+            </p>
+        </div>
+    </div>
+
+    <!-- Map Viewport -->
+    <div id="mapdiv" class="col-md-9" style="position: relative;">
+        <!-- Table of Contents Widget -->
+        <div class="toc-panel">
+            <div class="toc-header" onclick="toggleTOC()">Map Layers <span id="toc-toggle-icon" style="float:right;">▼</span></div>
+            <div class="toc-content" id="toc-items">
+                <div class="checkbox"><label><input type="checkbox" id="layer-osm" checked> Base Map (OSM)</label></div>
+                <div class="checkbox"><label><input type="checkbox" id="layer-railways" checked> Railways</label></div>
+                <div class="checkbox"><label><input type="checkbox" id="layer-metro-stations" checked> Metro Stations</label></div>
+            </div>
+        </div>
+
+        <!-- Legend Widget -->
+        <div class="map-legend">
+            <h4><b>Legend</b></h4>
+            <div><img src="https://upload.wikimedia.org/wikipedia/commons/3/38/Lille_Metro_Logo.svg" width="16" height="16" style="float:left; margin-right:8px;" />Metro Station</div>
+            <div><div class="legend-line" style="background:#f1c40f;"></div>Metro Line 1 </div>
+            <div><div class="legend-line" style="background:#e74c3c;"></div>Metro Line 2</div>
+            <div><div class="legend-line" style="background:#7f8c8d; border-style: dashed;"></div>Railway</div>
+        </div>       
+
+        <!-- North Arrow Widget -->
+        <div class="north-arrow-control">
+            <span style="font-weight:bold; font-size:16px; color:#ff4b2b; display:block; margin-top:-2px;">▲</span>
+            <span style="font-size:10px; font-weight:bold; display:block; margin-top:-4px; color:#343355;">N</span>
+        </div>
+    </div>
+
+    <!-- Footer Bar -->
+    <div id="footer" class="col-md-12">
+        <div style="display: flex; align-items: center;">
+            <img src="footer.png" alt="Footer Logo" style="max-height: 50px; border-radius: 1px;" />
+        </div>
+        <div class="footer-content">
+            <h4 id="map_coords">Latitude: 50.6333 Longitude: 3.06667 Zoom Level: 14</h4>
+            <a href="https://www.junia.com/en/academics/master-of-science-in-smart-and-resilient-cities/" target="_blank">Smart & Resilient Cities Research Team 2026</a>
+        </div>
+        <div style="width: 50px;"></div>
+    </div>
+
+    <!-- PDF/Image Viewer Modal (Opens local GitHub-hosted PDFs directly in-interface) -->
+    <div class="modal fade" id="pdfViewerModal" tabindex="-1" role="dialog" aria-labelledby="pdfViewerModalLabel">
+      <div class="modal-dialog modal-lg" role="document" style="width: 85%; height: 90vh;">
+        <div class="modal-content" style="height: 100%;">
+          <div class="modal-header btn-junia-purple" style="color: white;">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color:white;"><span aria-hidden="true">&times;</span></button>
+            <h4 class="modal-title" id="pdfViewerModalLabel">Document Viewer</h4>
+          </div>
+          <div class="modal-body" style="height: calc(100% - 56px); padding: 0;" id="viewer-body-container">
+            <iframe id="pdf-iframe" src="" style="width: 100%; height: 100%; border: none; display:block;"></iframe>
+            <div id="no-record-msg" style="display:none; text-align: center; padding: 50px; font-size: 18px; color: #e11d48; font-weight: bold;">
+                ❌ No record submitted for this station yet.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Static Submissions Data pointing to local ./pdfs/ folder in GitHub repo
+        const SUBMISSIONS_DATA = [
+            { id: 25, student_group: "Team Rihour", metro_station: "RIHOUR", title: "10-Proposal", deliverable_type: "Final Submission", pdf_url: "pdfs/25_10-Proposal.pdf" },
+            { id: 26, student_group: "Team Rihour", metro_station: "RIHOUR", title: "10-Diagnosis", deliverable_type: "Diagnostic Poster", pdf_url: "pdfs/26_10-Diagnosis.pdf" },
+            { id: 27, student_group: "Group 6 / Sheena OPOKU, Wendelin GRÜGER, Julia TEREFENKO, Philipp SMIGOC, Aline RICHERMOZ", metro_station: "GARE LILLE FLANDRES", title: "6-Proposal", deliverable_type: "Final Submission", pdf_url: "pdfs/27_6-Proposal.pdf" },
+            { id: 28, student_group: "Group 6 / Sheena OPOKU, Wendelin GRÜGER, Julia TEREFENKO, Philipp SMIGOC, Aline RICHERMOZ", metro_station: "GARE LILLE FLANDRES", title: "6-Diagnosis", deliverable_type: "Diagnostic Poster", pdf_url: "pdfs/28_6-Diagnosis.pdf" },
+            { id: 29, student_group: "Group 11- Porte de valenciennes", metro_station: "PORTE DE VALENCIENNES", title: "11-Proposal", deliverable_type: "Final Submission", pdf_url: "pdfs/29_11-Proposal.pdf" },
+            { id: 30, student_group: "Group 11- Porte de valenciennes", metro_station: "PORTE DE VALENCIENNES", title: "11-Diagnosis", deliverable_type: "Diagnostic Poster", pdf_url: "pdfs/30_11-Diagnosis.pdf" },
+            { id: 31, student_group: "Group 3", metro_station: "GARE LILLE EUROPE", title: "3-Proposal", deliverable_type: "Final Submission", pdf_url: "pdfs/31_3-Proposal.pdf" },
+            { id: 32, student_group: "Group 3", metro_station: "GARE LILLE EUROPE", title: "3-Diagnosis", deliverable_type: "Diagnostic Poster", pdf_url: "pdfs/32_3-Diagnosis.pdf" },
+            { id: 33, student_group: "Group 7 : Hiba, Moritz, Zsofia, Jagoda, Rotana", metro_station: "PORTE DES POSTES", title: "7-Proposal", deliverable_type: "Final Submission", pdf_url: "pdfs/33_7-Proposal.pdf" },
+            { id: 34, student_group: "Group 7 : Hiba, Moritz, Zsofia, Jagoda, Rotana", metro_station: "PORTE DES POSTES", title: "7-Diagnosis", deliverable_type: "Diagnostic Poster", pdf_url: "pdfs/34_7-Diagnosis.pdf" },
+            { id: 35, student_group: "Group 9", metro_station: "GAMBETTA", title: "9-Final Submission", deliverable_type: "Final Submission", pdf_url: "pdfs/35_9-Final_Submission.pdf" },
+            { id: 36, student_group: "Group 5", metro_station: "PORTE DES POSTES", title: "5-Final Submission", deliverable_type: "Final Submission", pdf_url: "pdfs/36_5-Final_Submission.pdf" },
+            { id: 37, student_group: "Group 1, Adel, Fabian, Kiki, Sarah, Vanessa", metro_station: "CORMONTAIGNE", title: "1-Proposal", deliverable_type: "Final Submission", pdf_url: "pdfs/37_1-Proposal.pdf" },
+            { id: 38, student_group: "Group 1, Adel, Fabian, Kiki, Sarah, Vanessa", metro_station: "CORMONTAIGNE", title: "1-Diagnosis", deliverable_type: "Diagnostic Poster", pdf_url: "pdfs/38_1-Diagnosis.pdf" },
+            { id: 39, student_group: "Group 8", metro_station: "PORTE DE VALENCIENNES", title: "8-Proposal", deliverable_type: "Final Submission", pdf_url: "pdfs/39_8-Proposal.pdf" },
+            { id: 40, student_group: "Group 8", metro_station: "PORTE DE VALENCIENNES", title: "8-Diagnosis", deliverable_type: "Diagnostic Poster", pdf_url: "pdfs/40_8-Diagnosis.pdf" },
+            { id: 41, student_group: "Groupe 4", metro_station: "PORTE D'ARRAS", title: "4-Proposal", deliverable_type: "Final Submission", pdf_url: "pdfs/41_4-Proposal.pdf" },
+            { id: 42, student_group: "Groupe 4", metro_station: "PORTE D'ARRAS", title: "4-Diagnosis", deliverable_type: "Diagnostic Poster", pdf_url: "pdfs/42_4-Diagnosis.pdf" },
+            { id: 43, student_group: "Group 12- Wazemmes", metro_station: "WAZEMMES", title: "12-Proposal", deliverable_type: "Final Submission", pdf_url: "pdfs/43_12-Proposal.pdf" },
+            { id: 44, student_group: "Group 12- Wazemmes", metro_station: "WAZEMMES", title: "12-Diagnosis", deliverable_type: "Diagnostic Poster", pdf_url: "pdfs/44_12-Diagnosis.pdf" },
+            { id: 45, student_group: "Port de Douai - Green Porte", metro_station: "PORTE DE DOUAI", title: "2-Proposal", deliverable_type: "Final Submission", pdf_url: "pdfs/45_2-Proposal.pdf" },
+            { id: 46, student_group: "Port de Douai - Green Porte", metro_station: "PORTE DE DOUAI", title: "2-Diagnosis", deliverable_type: "Diagnostic Poster", pdf_url: "pdfs/46_2-Diagnosis.pdf" }
+        ];
+
+        // Initialize Map
+        var mymap = L.map('mapdiv', {
+            fullscreenControl: true,
+            fullscreenControlOptions: { position: 'topleft' }
+        });
+        mymap.setView([50.6333, 3.06667], 14);
+
+        var backgroundLayer = L.tileLayer('https://{s}.tile.osm.org/{z}/{x}/{y}.png').addTo(mymap);
+        L.control.scale({ position: 'bottomleft', imperial: false }).addTo(mymap);
+
+        mymap.on('move', function () {
+            var center = mymap.getCenter();
+            var zoom = mymap.getZoom();
+            $("#map_coords").html("Latitude: " + center.lat.toFixed(5) + " Longitude: " + center.lng.toFixed(5) + " Zoom Level: " + zoom);
+        });
+
+        var metroStationIcon = L.icon({
+            iconUrl: 'https://upload.wikimedia.org/wikipedia/commons/3/38/Lille_Metro_Logo.svg',
+            iconSize: [24, 24],
+            iconAnchor: [12, 12],
+            popupAnchor: [0, -12]
+        });
+
+        // Metro Stations GeoJSON Layer
+        var stationsGeoJSONLayer = L.geoJSON(null, {
+            pointToLayer: function (feature, latlng) {
+                var stationName = feature.properties.nom_statio || "Station";
+                var marker = L.marker(latlng, { icon: metroStationIcon });
+                
+                var hasSubmission = SUBMISSIONS_DATA.some(s => s.metro_station && s.metro_station.trim().toLowerCase() === stationName.trim().toLowerCase());
+                
+                if (hasSubmission) {
+                    marker.bindTooltip(stationName, {
+                        permanent: true,
+                        direction: 'bottom',
+                        className: 'station-label',
+                        offset: [0, 2]
+                    });
+                }
+
+                return marker;
+            },
+            onEachFeature: function (feature, layer) {
+                var props = feature.properties;
+                var stationName = props.nom_statio || "Metro Station";
+                
+                var infoHtml = "<h4>🚉 " + stationName + "</h4><hr>";
+                if (props.commune) infoHtml += "<b>Commune:</b> " + props.commune + "<br>";
+                if (props.ligne) infoHtml += "<b>Line:</b> Line " + props.ligne + "<br>";
+
+                var subMatches = SUBMISSIONS_DATA.filter(s => s.metro_station && s.metro_station.trim().toLowerCase() === stationName.trim().toLowerCase());
+                
+                var popupContainer = $("<div></div>").append(infoHtml);
+
+                if (subMatches.length > 0) {
+                    subMatches.forEach(sub => {
+                        var catLabel = sub.deliverable_type ? `[${sub.deliverable_type}]` : '[Report]';
+                        var projectBtn = $("<button class='btn btn-junia-orange btn-xs btn-block open-station-report' data-url='" + sub.pdf_url + "' data-title='" + sub.title + " (" + sub.student_group + ")' style='margin-top: 6px; font-weight: bold;'>📁 " + catLabel + " " + sub.title + "</button>");
+                        popupContainer.append(projectBtn);
+                    });
+                } else {
+                    var noRecordBtn = $("<button class='btn btn-warning btn-xs btn-block open-station-report' data-url='' data-title='" + stationName + "' style='margin-top: 8px;'>📁 View Project Deliverable (None)</button>");
+                    popupContainer.append(noRecordBtn);
+                }
+
+                var popupBtn = $("<button class='btn btn-junia-purple btn-xs btn-block' style='margin-top: 6px;'>🔍 Zoom to this station</button>");
+                popupBtn.on('click', function () { mymap.setView(layer.getLatLng(), 17); });
+                popupContainer.append(popupBtn);
+
+                layer.bindPopup(popupContainer[0]);
+            }
+        }).addTo(mymap);
+
+        // Railways GeoJSON Layer
+        var railwaysLayer = L.geoJSON(null, {
+            style: function (feature) {
+                var railwayName = String(feature.properties.name || "").toLowerCase();
+                var lineColor = '#7f8c8d';
+                
+                if (railwayName.includes('ligne 1') || railwayName.includes('line 1')) {
+                    lineColor = '#f1c40f';
+                } else if (railwayName.includes('ligne 2') || railwayName.includes('line 2')) {
+                    lineColor = '#ff4b2b';
+                }
+
+                return { color: lineColor, weight: 3.5, opacity: 0.9 };
+            },
+            onEachFeature: function (feature, layer) {
+                layer.bindPopup("<b>Railway</b><br>Name: " + (feature.properties.name || "N/A"));
+            }
+        }).addTo(mymap);
+
+        // Load Local Static GeoJSON Files from ./data/
+        fetch('data/stations_metro.geojson')
+            .then(res => res.json())
+            .then(data => {
+                stationsGeoJSONLayer.addData(data);
+            })
+            .catch(err => console.error("Error loading local stations_metro.geojson:", err));
+
+        fetch('data/railways.geojson')
+            .then(res => res.json())
+            .then(data => {
+                railwaysLayer.addData(data);
+            })
+            .catch(err => console.error("Error loading local railways.geojson:", err));
+
+        // TOC Layer Toggles
+        function toggleTOC() {
+            var items = $("#toc-items");
+            var icon = $("#toc-toggle-icon");
+            items.is(":visible") ? (items.slideUp(), icon.text("▲")) : (items.slideDown(), icon.text("▼"));
+        }
+        
+        $("#layer-osm").on('change', function() { this.checked ? mymap.addLayer(backgroundLayer) : mymap.removeLayer(backgroundLayer); });
+        $("#layer-metro-stations").on('change', function() { this.checked ? mymap.addLayer(stationsGeoJSONLayer) : mymap.removeLayer(stationsGeoJSONLayer); });
+        $("#layer-railways").on('change', function() { this.checked ? mymap.addLayer(railwaysLayer) : mymap.removeLayer(railwaysLayer); });
+
+        // PDF Viewer Modal Trigger
+        $(document).on('click', '.open-station-report', function(e) {
+            e.preventDefault();
+            const url = $(this).attr('data-url');
+            const title = $(this).attr('data-title');
+
+            document.getElementById('pdfViewerModalLabel').innerText = title;
+            const iframe = document.getElementById('pdf-iframe');
+            const noRecordMsg = document.getElementById('no-record-msg');
+
+            if (url && url !== "") {
+                iframe.style.display = 'block';
+                noRecordMsg.style.display = 'none';
+                iframe.src = url;
+            } else {
+                iframe.style.display = 'none';
+                noRecordMsg.style.display = 'block';
+                iframe.src = '';
+            }
+            $('#pdfViewerModal').modal('show');
+        });
+
+        $('#pdfViewerModal').on('hidden.bs.modal', function () {
+            document.getElementById('pdf-iframe').src = '';
+            document.getElementById('no-record-msg').style.display = 'none';
+            document.getElementById('pdf-iframe').style.display = 'block';
+        });
+    </script>
+</body>
+</html>
